@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { useSampleImage } from '../context/SampleImageContext';
 import { useRecipePreview } from '../hooks/useRecipePreview';
-import { getAuthorDisplayName, type RecipeRecord } from '../lib/recipes';
+import { getAuthorDisplayName, getRecipeOrigin, type RecipeRecord } from '../lib/recipes';
 
 interface RecipeCardProps {
   recipe: RecipeRecord;
@@ -22,12 +22,24 @@ export function RecipeCard({ recipe, isLiked, onToggleLike }: RecipeCardProps) {
     { maxWidth: 520 }
   );
 
+  const origin = getRecipeOrigin(recipe);
+
   return (
     <article
       ref={cardRef}
       className="group flex flex-col overflow-hidden rounded-xl border border-neutral-800/80 bg-neutral-900/60 transition hover:border-neutral-700 hover:bg-neutral-900"
     >
       <Link to={`/recipe/${recipe.id}`} className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-950">
+        <span
+          className={`absolute left-2.5 top-2.5 z-10 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase backdrop-blur-md ${
+            origin === 'ep7'
+              ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40'
+              : 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40'
+          }`}
+          title={`Originally created for ${origin === 'ep7' ? 'E-P7' : 'OM-3'}`}
+        >
+          {origin === 'ep7' ? 'E-P7' : 'OM-3'}
+        </span>
         {previewUrl ? (
           <img
             src={previewUrl}

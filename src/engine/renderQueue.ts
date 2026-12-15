@@ -1,4 +1,4 @@
-import { decodeOp1 } from '../looklab/codec';
+import { decodeOp1, toEp7Look } from '../looklab/codec';
 import { renderLook } from '../looklab/preview';
 import type { Look } from '../looklab/pack';
 
@@ -232,7 +232,8 @@ class SingletonRenderQueue {
 
     const dst = ctx.createImageData(src.width, src.height);
     const effectiveCamera = req.camera ?? (look.kind === 'mono' ? 'ep7' : 'om3');
-    renderLook(src, dst, look, { advice: true, camera: effectiveCamera, quiet: true });
+    const renderInput = effectiveCamera === 'ep7' ? toEp7Look(look) : look;
+    renderLook(src, dst, renderInput, { advice: true, camera: effectiveCamera, quiet: true });
     ctx.putImageData(dst, 0, 0);
 
     const blob = await new Promise<Blob>((resolve, reject) => {

@@ -11,9 +11,12 @@
 //   (v0.27: an optional "profiles" key with Grain / NR per COLOR profile; older apps ignore it)
 //   (zlib's Adler-32 catches corruption; base64url is case-sensitive, so pack codes are for links, not typing)
 import {
-  ARTS, EFFECTS, GRAIN_BYTE, grainFromByte, MONO_FILTERS, TINTS, TONE_KEYS, exportable, parsePack, toneIsZero, toneLimit, zeroTone,
+  ARTS, EFFECTS, GRAIN_BYTE, grainFromByte, MONO_FILTERS, TINTS, TONE_KEYS, exportable, parsePack, toneIsZero, zeroTone,
   type Effect, type Look, type Pack, type Tone,
 } from './pack';
+
+// E-P7 share codes always encode Blacks/Whites in -5..5 (radix 11), whereas OM-3 pack.ts uses -7..7
+const ep7ToneLimit = (k: keyof Tone) => (k === 'blacks' || k === 'whites' ? 5 : 7);
 
 export const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const LOOK_VERSION = '1';        // codes without tone
@@ -128,7 +131,7 @@ function putTone(w: Writer, t: Tone) {
   TONE_KEYS.forEach((k, i) => { if (t[k] !== 0) mask |= 1 << i; });
   w.put(mask - 1, 31);
   for (const k of TONE_KEYS) {
-    const v = t[k], L = toneLimit(k);
+    const v = t[k], L = ep7ToneLimit(k);
     if (v !== 0) w.put(v < 0 ? v + L : v + L - 1, 2 * L);
   }
 }
@@ -136,7 +139,7 @@ function getTone(r: Reader): Tone {
   const mask = r.get(31) + 1, t = zeroTone();
   TONE_KEYS.forEach((k, i) => {
     if (!(mask & (1 << i))) return;
-    const L = toneLimit(k), x = r.get(2 * L) - L;
+    const L = ep7ToneLimit(k), x = r.get(2 * L) - L;
     t[k] = x < 0 ? x : x + 1;
   });
   return t;
@@ -196,7 +199,7 @@ export function encodeLookCode(l: Look, group = false): string {
   if ([...l.name].some((c) => !NAME_CHARS.includes(c)) || l.name.length < 1 || l.name.length > 12)
     throw new Error('share code: the name must be 1-12 printable ASCII characters without "@"');
   for (const k of TONE_KEYS) {
-    const v = l.tone?.[k] ?? 0, L = toneLimit(k);
+    const v = l.tone?.[k] ?? 0, L = ep7ToneLimit(k);
     if (!Number.isInteger(v) || Math.abs(v) > L) throw new Error(`share code: tone ${k} must be a whole number in -${L}..${L}`);
   }
   const withTone = !!l.tone && !toneIsZero(l.tone);

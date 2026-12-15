@@ -41,6 +41,12 @@ export function getAuthorDisplayName(recipe: RecipeRecord): string {
   return 'Anonymous';
 }
 
+export function getRecipeOrigin(recipe: RecipeRecord): 'om3' | 'ep7' {
+  const lower = (recipe.tags || []).map((t) => t.toLowerCase());
+  if (lower.includes('ep7') && !lower.includes('om3')) return 'ep7';
+  return 'om3';
+}
+
 export async function listRecipes(sort: SortMode = 'newest'): Promise<RecipeRecord[]> {
   const sortExpr = sort === 'most_liked' ? '-likes_count,-created' : '-created';
   const records = await pb.collection('recipes').getFullList<RecipeRecord>({

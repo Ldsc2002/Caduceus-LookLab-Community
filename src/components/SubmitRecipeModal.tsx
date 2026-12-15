@@ -24,6 +24,7 @@ export function SubmitRecipeModal({
 
   const [rawInput, setRawInput] = useState('');
   const [normalizedCode, setNormalizedCode] = useState('');
+  const [originCamera, setOriginCamera] = useState<'om3' | 'ep7'>('om3');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
@@ -38,6 +39,8 @@ export function SubmitRecipeModal({
     if (editingRecipe) {
       setRawInput(editingRecipe.op1_code);
       setNormalizedCode(editingRecipe.op1_code);
+      const lowerTags = (editingRecipe.tags || []).map((t) => t.toLowerCase());
+      setOriginCamera(lowerTags.includes('ep7') && !lowerTags.includes('om3') ? 'ep7' : 'om3');
       setTitle(editingRecipe.title);
       setDescription(editingRecipe.description || '');
       setTagsText((editingRecipe.tags || []).join(', '));
@@ -47,6 +50,7 @@ export function SubmitRecipeModal({
     } else {
       setRawInput('');
       setNormalizedCode('');
+      setOriginCamera('om3');
       setTitle('');
       setDescription('');
       setTagsText('');
@@ -75,9 +79,17 @@ export function SubmitRecipeModal({
       return;
     }
     try {
-      const { code, look } = await normalizeRecipeInput(value);
+      const { code, look, source } = await normalizeRecipeInput(value);
       setNormalizedCode(code);
+      setOriginCamera(source === 'ep7' ? 'ep7' : 'om3');
       setParseError(null);
+      if (source === 'ep7') {
+        setExifNotice(
+          look.kind === 'mono'
+            ? 'Detected E-P7 monochrome share code (E-P7 only).'
+            : 'Detected E-P7 share code — calibrated for OM-3 & E-P7 compatibility.'
+        );
+      }
       if (!title.trim() && look.name) {
         setTitle(look.name);
       }
@@ -129,16 +141,17 @@ export function SubmitRecipeModal({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const tags = tagsText
+      const rawTags = tagsText
         .split(',')
         .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
-        .filter(Boolean);
+        .filter((t) => t && t !== 'om3' && t !== 'ep7');
+      const tags = Array.from(new Set([originCamera, ...rawTags])).slice(0, 8);
 
       const payload = {
         title: title.trim(),
         description: description.trim(),
         op1_code: normalizedCode,
-        tags: Array.from(new Set(tags)).slice(0, 8),
+        tags,
       };
 
       const saved = editingRecipe

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FilterBar } from '../components/FilterBar';
+import { FilterBar, type CameraFilter } from '../components/FilterBar';
 import { RecipeCard } from '../components/RecipeCard';
 import { useAuth } from '../context/AuthContext';
 import {
   getAuthorDisplayName,
+  getRecipeOrigin,
   getUserLikedRecipeIds,
   listRecipes,
   toggleRecipeLike,
@@ -24,6 +25,7 @@ export function GalleryPage({ refreshKey, onRequireAuth }: GalleryPageProps) {
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
+  const [cameraFilter, setCameraFilter] = useState<CameraFilter>('all');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>('newest');
 
@@ -83,6 +85,7 @@ export function GalleryPage({ refreshKey, onRequireAuth }: GalleryPageProps) {
   const filteredRecipes = useMemo(() => {
     const q = search.trim().toLowerCase();
     return recipes.filter((r) => {
+      if (cameraFilter !== 'all' && getRecipeOrigin(r) !== cameraFilter) return false;
       if (selectedTag && !r.tags.includes(selectedTag)) return false;
       if (!q) return true;
       const author = getAuthorDisplayName(r).toLowerCase();
@@ -92,7 +95,7 @@ export function GalleryPage({ refreshKey, onRequireAuth }: GalleryPageProps) {
         r.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [recipes, search, selectedTag]);
+  }, [recipes, search, cameraFilter, selectedTag]);
 
   const handleToggleLike = async (recipe: RecipeRecord) => {
     if (!isAuthenticated || !user) {
@@ -123,6 +126,8 @@ export function GalleryPage({ refreshKey, onRequireAuth }: GalleryPageProps) {
       <FilterBar
         search={search}
         onSearchChange={setSearch}
+        cameraFilter={cameraFilter}
+        onCameraFilterChange={setCameraFilter}
         selectedTag={selectedTag}
         onSelectTag={setSelectedTag}
         availableTags={availableTags}

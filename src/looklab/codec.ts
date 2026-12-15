@@ -1,6 +1,159 @@
 import { exportLook, lookFromPhotoCode, PHOTO_RE } from './om3';
 import { parseLook, type Look } from './pack';
+import { OM3_CAL } from './preview';
 import { decodeLookCode, encodeLookCode } from './sharecode';
+
+const EP7_GAIN_POS = [240, 240, 240, 256, 369, 328, 382, 382, 300, 615, 400, 656];
+const EP7_GAIN_NEG = [385, 385, 395, 493, 513, 395, 385, 385, 395, 395, 395, 395];
+const EP7_HUE_DEG = 5.5;
+const EP7_WB_STEP = 0.015;
+const L_LUT = [-300, -250, -200, -150, -100, -50, -25, 0, 25, 50, 100, 150, 200, 250, 300];
+
+const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+
+/**
+ * Converts an OM-3 Look into the closest matching E-P7 Look by remapping
+ * OM3_CAL hue/sat/light/WB calibration, halation, and grain onto E-P7's scale.
+ */
+export function toEp7Look(look: Look): Look {
+  if (look.kind === 'mono') return look;
+
+  const hue = look.hue.map((v, k) => {
+    if (v === 0) return 0;
+    const deg = -v * (v <= 0 ? OM3_CAL.hueDown[k] : OM3_CAL.hueUp[k]);
+    return clampInt(deg / EP7_HUE_DEG, -7, 7);
+  });
+
+  const sat = look.sat.map((s, k) => {
+    if (s === 0) return 0;
+    const om3Val = s * (s >= 0 ? OM3_CAL.gainPos[k] : OM3_CAL.gainNeg[k]);
+    const ep7Gain = om3Val >= 0 ? EP7_GAIN_POS[k] : EP7_GAIN_NEG[k];
+    return clampInt(om3Val / ep7Gain, -5, 5);
+  });
+
+  const light = look.light.map((l) => {
+    if (l === 0) return 0;
+    const target = L_LUT[clampInt(l, -7, 7) + 7] * OM3_CAL.light;
+    let bestIdx = 7;
+    let bestDiff = Infinity;
+    for (let i = 0; i < L_LUT.length; i++) {
+      const diff = Math.abs(L_LUT[i] - target);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    return bestIdx - 7;
+  });
+
+  let wb = look.wb;
+  if (look.wb && (look.wb.a_b !== 0 || look.wb.g_m !== 0)) {
+    const ab = look.wb.a_b;
+    const gm = look.wb.g_m;
+    const gr = 1 + OM3_CAL.wbAB[0] * ab + OM3_CAL.wbGM[0] * gm;
+    const gg = 1 + OM3_CAL.wbAB[1] * ab + OM3_CAL.wbGM[1] * gm;
+    const gb = 1 + OM3_CAL.wbAB[2] * ab + OM3_CAL.wbGM[2] * gm;
+    wb = {
+      a_b: clampInt((gr - gb) / (2 * EP7_WB_STEP), -7, 7),
+      g_m: clampInt((gg - 1) / EP7_WB_STEP, -7, 7),
+    };
+  }
+
+  // Map OM-3 halation to E-P7 red halation effect if no other effect is set
+  const effect =
+    look.effect ??
+    (look.halation && look.halation > 0
+      ? { type: 'halation' as const, strength: clampInt(look.halation, 1, 5), tint: 'red' as const }
+      : null);
+
+  // Map OM-3 film_grain to E-P7 grain when E-P7 grain is off
+  const grain =
+    look.grain !== 'off'
+      ? look.grain
+      : look.film_grain
+        ? look.film_grain <= 1
+          ? ('fine' as const)
+          : ('film' as const)
+        : ('off' as const);
+
+  return {
+    ...look,
+    name: (look.name || 'Look').slice(0, 12),
+    hue,
+    sat,
+    light,
+    wb,
+    effect,
+    grain,
+    tone: {
+      highlights: clampInt(look.tone.highlights, -7, 7),
+      shadows: clampInt(look.tone.shadows, -7, 7),
+      midtones: clampInt(look.tone.midtones, -7, 7),
+      blacks: clampInt(look.tone.blacks, -5, 5),
+      whites: clampInt(look.tone.whites, -5, 5),
+    },
+  };
+}
+
+/**
+ * Inverse of toEp7Look: converts an E-P7 colour Look into the closest matching OM-3 Look
+ * so uploaded E-P7 recipes render accurately on OM-3 and round-trip cleanly back to E-P7.
+ */
+export function fromEp7Look(look: Look): Look {
+  if (look.kind === 'mono') return look;
+
+  const hue = look.hue.map((v, k) => {
+    if (v === 0) return 0;
+    const deg = v * EP7_HUE_DEG;
+    // OM-3 engine negates hue: deg = -v_om3 * (v_om3 <= 0 ? hueDown : hueUp)
+    const step = deg >= 0 ? OM3_CAL.hueDown[k] : OM3_CAL.hueUp[k];
+    if (step < 0.5) return 0;
+    return clampInt(-deg / step, -5, 5);
+  });
+
+  const sat = look.sat.map((s, k) => {
+    if (s === 0) return 0;
+    const ep7Val = s * (s >= 0 ? EP7_GAIN_POS[k] : EP7_GAIN_NEG[k]);
+    const om3Gain = ep7Val >= 0 ? OM3_CAL.gainPos[k] : OM3_CAL.gainNeg[k];
+    return clampInt(ep7Val / Math.max(om3Gain, 1), -5, 5);
+  });
+
+  const light = look.light.map((l) => {
+    if (l === 0) return 0;
+    const target = L_LUT[clampInt(l, -7, 7) + 7] / OM3_CAL.light;
+    let bestIdx = 7;
+    let bestDiff = Infinity;
+    for (let i = 0; i < L_LUT.length; i++) {
+      const diff = Math.abs(L_LUT[i] - target);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    return clampInt(bestIdx - 7, -5, 5);
+  });
+
+  let wb = look.wb;
+  if (look.wb && (look.wb.a_b !== 0 || look.wb.g_m !== 0)) {
+    const abEp7 = look.wb.a_b;
+    const gmEp7 = look.wb.g_m;
+    // Approximate inverse of OM3_CAL.wbAB / wbGM
+    const abOm3 = (abEp7 * 2 * EP7_WB_STEP) / (OM3_CAL.wbAB[0] - OM3_CAL.wbAB[2]);
+    const gmOm3 = (gmEp7 * EP7_WB_STEP - OM3_CAL.wbAB[1] * abOm3) / OM3_CAL.wbGM[1];
+    wb = {
+      a_b: clampInt(abOm3, -7, 7),
+      g_m: clampInt(gmOm3, -7, 7),
+    };
+  }
+
+  return {
+    ...look,
+    hue,
+    sat,
+    light,
+    wb,
+  };
+}
 
 export const OP_PREFIX = 'op1_';
 const DEFAULT_LOOKLAB_URL = 'https://androidfanman.github.io/caduceus-om3/looklab/';
@@ -87,27 +240,16 @@ export function getRecipeCompatibility(look: Look): RecipeCompatibility {
 
 export function encodeEp7Code(look: Look): { code: string; dropped: string[] } {
   const { om3OnlyFeatures } = getRecipeCompatibility(look);
-  // Clamp E-P7 limits cleanly before encoding
-  const safeLook: Look = {
-    ...look,
-    name: (look.name || 'Look').slice(0, 12),
-    tone: {
-      highlights: Math.max(-7, Math.min(7, look.tone.highlights)),
-      shadows: Math.max(-7, Math.min(7, look.tone.shadows)),
-      midtones: Math.max(-7, Math.min(7, look.tone.midtones)),
-      blacks: Math.max(-5, Math.min(5, look.tone.blacks)),
-      whites: Math.max(-5, Math.min(5, look.tone.whites)),
-    },
-    wb: look.wb
-      ? {
-          a_b: Math.max(-7, Math.min(7, look.wb.a_b)),
-          g_m: Math.max(-7, Math.min(7, look.wb.g_m)),
-        }
-      : null,
-  };
+  const converted = toEp7Look(look);
+  // Halation & OM-3 Film Grain are mapped to E-P7 equivalents when possible
+  const dropped = om3OnlyFeatures.filter((f) => {
+    if (f === 'Halation' && !look.effect) return false;
+    if (f === 'OM-3 Film Grain' && look.grain === 'off') return false;
+    return true;
+  });
   return {
-    code: encodeLookCode(safeLook, true),
-    dropped: om3OnlyFeatures,
+    code: encodeLookCode(converted, true),
+    dropped,
   };
 }
 
@@ -133,7 +275,8 @@ export async function normalizeRecipeInput(
   // Try E-P7 Crockford base32 share code (or URL ending with #<code>)
   try {
     const candidate = trimmed.includes('#') ? trimmed.replace(/^.*#/, '') : trimmed;
-    const look = decodeLookCode(candidate);
+    const rawLook = decodeLookCode(candidate);
+    const look = fromEp7Look(rawLook);
     const code = await encodeOp1(look);
     return { code, look, source: 'ep7' };
   } catch {

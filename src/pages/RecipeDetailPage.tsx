@@ -27,6 +27,7 @@ import {
   deleteRecipe,
   getAuthorDisplayName,
   getRecipe,
+  getRecipeOrigin,
   getUserLikedRecipeIds,
   toggleRecipeLike,
   type RecipeRecord,
@@ -178,6 +179,7 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
   }
 
   const isOwner = Boolean(isAuthenticated && user && user.id === recipe.author);
+  const origin = getRecipeOrigin(recipe);
   const lookLabUrl = getLookLabUrl(recipe.op1_code);
   const ep7LookLabUrl = ep7Export ? getEp7LookLabUrl(ep7Export.code) : null;
 
@@ -282,18 +284,16 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
                 <h2 className="text-2xl font-bold tracking-tight text-neutral-100">
                   {recipe.title}
                 </h2>
-                {compatibility?.om3 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-amber-500/30">
-                    <Camera className="h-3 w-3" />
-                    OM-3
-                  </span>
-                )}
-                {compatibility?.ep7 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300 ring-1 ring-sky-500/30">
-                    <Camera className="h-3 w-3" />
-                    E-P7
-                  </span>
-                )}
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                    origin === 'ep7'
+                      ? 'bg-sky-500/15 text-sky-300 ring-sky-500/30'
+                      : 'bg-amber-500/15 text-amber-300 ring-amber-500/30'
+                  }`}
+                >
+                  <Camera className="h-3 w-3" />
+                  Originally for {origin === 'ep7' ? 'E-P7' : 'OM-3'}
+                </span>
               </div>
               <p className="mt-1 text-sm text-neutral-400">
                 by <span className="text-neutral-200">{getAuthorDisplayName(recipe)}</span>
