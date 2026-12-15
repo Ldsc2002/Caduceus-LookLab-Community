@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Camera,
   Check,
+  Columns2,
   Copy,
   ExternalLink,
   Heart,
@@ -299,6 +300,14 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
                 <Heart className={`h-4 w-4 ${likeId ? 'fill-current' : ''}`} />
                 <span>{recipe.likes_count}</span>
               </button>
+
+              <Link
+                to={`/compare/${recipe.id}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-neutral-200 transition hover:border-neutral-600 hover:bg-neutral-800"
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                <span>Compare</span>
+              </Link>
 
               {compatibility?.om3 !== false && (
                 <a
