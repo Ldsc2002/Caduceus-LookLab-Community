@@ -1,5 +1,6 @@
 import { GRAIN_LABEL, SECTORS, type Look } from '../looklab/pack';
 import { sharpLabel } from '../looklab/om3';
+import { ColourWheelVisualizer } from './ColourWheelVisualizer';
 
 interface RecipeSettingsPanelProps {
   look: Look;
@@ -192,7 +193,14 @@ export function RecipeSettingsPanel({ look, camera }: RecipeSettingsPanelProps) 
               <span className="text-[11px] text-neutral-500">All sectors neutral (0)</span>
             )}
           </div>
-          <div className="overflow-x-auto rounded-lg border border-neutral-800/80">
+          <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+            <ColourWheelVisualizer
+              hue={look.hue}
+              sat={look.sat}
+              light={look.light}
+              camera={camera}
+            />
+            <div className="overflow-x-auto rounded-lg border border-neutral-800/80">
             <table className="w-full min-w-[420px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-neutral-800 bg-neutral-900/80 text-[10px] uppercase tracking-wide text-neutral-400">
@@ -238,6 +246,7 @@ export function RecipeSettingsPanel({ look, camera }: RecipeSettingsPanelProps) 
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
