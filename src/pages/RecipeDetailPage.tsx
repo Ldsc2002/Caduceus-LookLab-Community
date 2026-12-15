@@ -12,9 +12,11 @@ import {
   ImageDown,
   Info,
   Pencil,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
+import { ShareRecipeModal } from '../components/ShareRecipeModal';
 import { exportRecipeImage } from '../engine/exportCard';
 import { useAuth } from '../context/AuthContext';
 import { useSampleImage } from '../context/SampleImageContext';
@@ -60,6 +62,7 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
   const [likeId, setLikeId] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
   const [exportingImage, setExportingImage] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -337,6 +340,16 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
                 <span>Compare</span>
               </Link>
 
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-neutral-200 transition hover:border-neutral-600 hover:bg-neutral-800"
+                title="Share link or QR code"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>Share</span>
+              </button>
+
               {previewUrl && parsedLook && (
                 <div className="inline-flex items-center overflow-hidden rounded-lg border border-neutral-700 bg-neutral-900">
                   <button
@@ -485,6 +498,14 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
           </div>
         </div>
       </div>
+      <ShareRecipeModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={recipe.title}
+        recipeUrl={window.location.href}
+        om3LookLabUrl={compatibility?.om3 !== false ? lookLabUrl : null}
+        ep7LookLabUrl={ep7LookLabUrl}
+      />
     </main>
   );
 }
