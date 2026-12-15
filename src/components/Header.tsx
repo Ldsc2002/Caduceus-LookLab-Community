@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { Aperture, LogIn, LogOut, Plus } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Aperture, BookMarked, LogIn, LogOut, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SceneSwitcher } from './SceneSwitcher';
 
@@ -10,6 +10,8 @@ interface HeaderProps {
 
 export function Header({ onOpenSubmit, onOpenAuth }: HeaderProps) {
   const { user, isAuthenticated, logout } = useAuth();
+  const location = useLocation();
+  const onMyRecipes = location.pathname === '/my-recipes';
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-800/80 bg-neutral-950/90 backdrop-blur-md">
@@ -40,19 +42,32 @@ export function Header({ onOpenSubmit, onOpenAuth }: HeaderProps) {
             </button>
 
             {isAuthenticated ? (
-              <div className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5">
-                <span className="max-w-[120px] truncate text-xs text-neutral-300">
-                  {(user?.name as string) || (user?.email as string) || 'Account'}
-                </span>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="text-neutral-400 transition hover:text-neutral-100"
-                  title="Sign out"
+              <>
+                <Link
+                  to="/my-recipes"
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition sm:text-sm ${
+                    onMyRecipes
+                      ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
+                      : 'border-neutral-800 bg-neutral-900 text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800'
+                  }`}
                 >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </div>
+                  <BookMarked className="h-4 w-4" />
+                  <span className="hidden sm:inline">My Recipes</span>
+                </Link>
+                <div className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5">
+                  <span className="max-w-[120px] truncate text-xs text-neutral-300">
+                    {(user?.name as string) || (user?.email as string) || 'Account'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="text-neutral-400 transition hover:text-neutral-100"
+                    title="Sign out"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
             ) : (
               <button
                 type="button"

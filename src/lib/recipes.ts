@@ -54,6 +54,19 @@ export async function listRecipes(sort: SortMode = 'newest'): Promise<RecipeReco
   }));
 }
 
+export async function listUserRecipes(userId: string): Promise<RecipeRecord[]> {
+  const records = await pb.collection('recipes').getFullList<RecipeRecord>({
+    filter: `author = "${userId}"`,
+    sort: '-created',
+    expand: 'author',
+  });
+  return records.map((r) => ({
+    ...r,
+    tags: Array.isArray(r.tags) ? r.tags : [],
+    likes_count: typeof r.likes_count === 'number' ? r.likes_count : 0,
+  }));
+}
+
 export async function getRecipe(id: string): Promise<RecipeRecord> {
   const record = await pb.collection('recipes').getOne<RecipeRecord>(id, {
     expand: 'author',

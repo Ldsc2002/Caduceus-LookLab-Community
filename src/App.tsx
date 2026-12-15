@@ -7,6 +7,7 @@ import { AuthModal } from './components/AuthModal';
 import { SubmitRecipeModal } from './components/SubmitRecipeModal';
 import { GalleryPage } from './pages/GalleryPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
+import { MyRecipesPage } from './pages/MyRecipesPage';
 import type { RecipeRecord } from './lib/recipes';
 
 export function App() {
@@ -55,6 +56,17 @@ export function App() {
                   <RecipeDetailPage
                     refreshKey={refreshKey}
                     onEdit={handleOpenEdit}
+                    onRequireAuth={() => setAuthModalOpen(true)}
+                  />
+                }
+              />
+              <Route
+                path="/my-recipes"
+                element={
+                  <MyRecipesPage
+                    refreshKey={refreshKey}
+                    onEdit={handleOpenEdit}
+                    onCreate={handleOpenCreate}
                     onRequireAuth={() => setAuthModalOpen(true)}
                   />
                 }
