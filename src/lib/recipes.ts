@@ -5,6 +5,7 @@ export interface RecipeRecord extends RecordModel {
   title: string;
   description: string;
   op1_code: string;
+  camera?: 'om3' | 'ep7';
   tags: string[];
   author: string;
   author_name: string;
@@ -28,6 +29,7 @@ export interface RecipeInput {
   title: string;
   description: string;
   op1_code: string;
+  camera: 'om3' | 'ep7';
   tags: string[];
 }
 
@@ -42,8 +44,8 @@ export function getAuthorDisplayName(recipe: RecipeRecord): string {
 }
 
 export function getRecipeOrigin(recipe: RecipeRecord): 'om3' | 'ep7' {
-  const lower = (recipe.tags || []).map((t) => t.toLowerCase());
-  if (lower.includes('ep7') && !lower.includes('om3')) return 'ep7';
+  if (recipe.camera === 'ep7') return 'ep7';
+  if (recipe.camera === 'om3') return 'om3';
   return 'om3';
 }
 

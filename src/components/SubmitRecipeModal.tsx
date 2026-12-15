@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSampleImage } from '../context/SampleImageContext';
 import { useRecipePreview } from '../hooks/useRecipePreview';
 import { extractRecipeFromJpeg, normalizeRecipeInput } from '../looklab/codec';
-import { createRecipe, updateRecipe, type RecipeRecord } from '../lib/recipes';
+import { createRecipe, getRecipeOrigin, updateRecipe, type RecipeRecord } from '../lib/recipes';
 
 interface SubmitRecipeModalProps {
   open: boolean;
@@ -39,8 +39,7 @@ export function SubmitRecipeModal({
     if (editingRecipe) {
       setRawInput(editingRecipe.op1_code);
       setNormalizedCode(editingRecipe.op1_code);
-      const lowerTags = (editingRecipe.tags || []).map((t) => t.toLowerCase());
-      setOriginCamera(lowerTags.includes('ep7') && !lowerTags.includes('om3') ? 'ep7' : 'om3');
+      setOriginCamera(getRecipeOrigin(editingRecipe));
       setTitle(editingRecipe.title);
       setDescription(editingRecipe.description || '');
       setTagsText((editingRecipe.tags || []).join(', '));
@@ -141,16 +140,20 @@ export function SubmitRecipeModal({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const rawTags = tagsText
-        .split(',')
-        .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
-        .filter((t) => t && t !== 'om3' && t !== 'ep7');
-      const tags = Array.from(new Set([originCamera, ...rawTags])).slice(0, 8);
+      const tags = Array.from(
+        new Set(
+          tagsText
+            .split(',')
+            .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
+            .filter(Boolean)
+        )
+      ).slice(0, 8);
 
       const payload = {
         title: title.trim(),
         description: description.trim(),
         op1_code: normalizedCode,
+        camera: originCamera,
         tags,
       };
 
