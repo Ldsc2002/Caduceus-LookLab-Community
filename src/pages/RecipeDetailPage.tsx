@@ -9,9 +9,9 @@ import {
   Heart,
   Info,
   Pencil,
-  SplitSquareHorizontal,
   Trash2,
 } from 'lucide-react';
+import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { useAuth } from '../context/AuthContext';
 import { useSampleImage } from '../context/SampleImageContext';
 import { useRecipePreview } from '../hooks/useRecipePreview';
@@ -52,7 +52,6 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
   const [previewCamera, setPreviewCamera] = useState<'om3' | 'ep7'>('om3');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showOriginal, setShowOriginal] = useState(false);
   const [copiedField, setCopiedField] = useState<'om3' | 'ep7' | null>(null);
   const [likeId, setLikeId] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
@@ -219,20 +218,16 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
         )}
       </div>
 
-      {/* Preview container with Before/After + Camera toggle */}
+      {/* Preview container with Before/After Split Slider + Camera toggle */}
       <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900/60">
         <div className="relative aspect-[16/10] w-full bg-neutral-950">
-          {showOriginal ? (
-            <img
-              src={activeSample.url}
-              alt={`Original ${activeSample.label}`}
-              className="h-full w-full object-contain"
-            />
-          ) : previewUrl ? (
-            <img
-              src={previewUrl}
+          {previewUrl ? (
+            <BeforeAfterSlider
+              beforeSrc={activeSample.url}
+              afterSrc={previewUrl}
+              beforeLabel="Before"
+              afterLabel={`After (${previewCamera === 'ep7' ? 'E-P7' : 'OM-3'})`}
               alt={recipe.title}
-              className="h-full w-full object-contain"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-neutral-500">
@@ -240,43 +235,32 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
             </div>
           )}
 
-          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowOriginal((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700/80 bg-neutral-950/85 px-3 py-1.5 text-xs font-medium text-neutral-100 backdrop-blur-md transition hover:border-amber-400/60 hover:text-amber-200"
-            >
-              <SplitSquareHorizontal className="h-3.5 w-3.5" />
-              {showOriginal ? 'Showing: Before (Original)' : 'Showing: After (Recipe)'}
-            </button>
-
-            {compatibility?.om3 && compatibility?.ep7 && !showOriginal && (
-              <div className="inline-flex items-center rounded-lg border border-neutral-700/80 bg-neutral-950/85 p-0.5 text-xs backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => setPreviewCamera('om3')}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    previewCamera === 'om3'
-                      ? 'bg-amber-500/20 text-amber-300'
-                      : 'text-neutral-400 hover:text-neutral-200'
-                  }`}
-                >
-                  OM-3
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewCamera('ep7')}
-                  className={`rounded-md px-2.5 py-1 font-medium transition ${
-                    previewCamera === 'ep7'
-                      ? 'bg-sky-500/20 text-sky-300'
-                      : 'text-neutral-400 hover:text-neutral-200'
-                  }`}
-                >
-                  E-P7
-                </button>
-              </div>
-            )}
-          </div>
+          {compatibility?.om3 && compatibility?.ep7 && (
+            <div className="absolute bottom-3 left-3 z-10 inline-flex items-center rounded-lg border border-neutral-700/80 bg-neutral-950/85 p-0.5 text-xs backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => setPreviewCamera('om3')}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  previewCamera === 'om3'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'text-neutral-400 hover:text-neutral-200'
+                }`}
+              >
+                OM-3
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewCamera('ep7')}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  previewCamera === 'ep7'
+                    ? 'bg-sky-500/20 text-sky-300'
+                    : 'text-neutral-400 hover:text-neutral-200'
+                }`}
+              >
+                E-P7
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="space-y-5 p-6">
