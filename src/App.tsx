@@ -8,6 +8,7 @@ import { SubmitRecipeModal } from './components/SubmitRecipeModal';
 import { GalleryPage } from './pages/GalleryPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
 import { MyRecipesPage } from './pages/MyRecipesPage';
+import { SavedRecipesPage } from './pages/SavedRecipesPage';
 import type { RecipeRecord } from './lib/recipes';
 
 export function App() {
@@ -67,6 +68,15 @@ export function App() {
                     refreshKey={refreshKey}
                     onEdit={handleOpenEdit}
                     onCreate={handleOpenCreate}
+                    onRequireAuth={() => setAuthModalOpen(true)}
+                  />
+                }
+              />
+              <Route
+                path="/saved"
+                element={
+                  <SavedRecipesPage
+                    refreshKey={refreshKey}
                     onRequireAuth={() => setAuthModalOpen(true)}
                   />
                 }

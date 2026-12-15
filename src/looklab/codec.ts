@@ -1,7 +1,19 @@
-import { exportLook, lookFromPhotoCode, PHOTO_RE } from './om3';
-import { parseLook, type Look } from './pack';
+import {
+  BANK_SCHEMA,
+  bankMinFw,
+  COLORS,
+  emptyBank,
+  exportLook,
+  FW_NAME,
+  lookFromPhotoCode,
+  PER,
+  PHOTO_RE,
+} from './om3';
+import { PACK_SCHEMA, parseLook, type Look, type Pack } from './pack';
 import { OM3_CAL } from './preview';
-import { decodeLookCode, encodeLookCode } from './sharecode';
+import { decodeLookCode, encodeLookCode, encodePackCode } from './sharecode';
+
+export const OB_PREFIX = 'ob1_';
 
 const EP7_GAIN_POS = [240, 240, 240, 256, 369, 328, 382, 382, 300, 615, 400, 656];
 const EP7_GAIN_NEG = [385, 385, 395, 493, 513, 395, 385, 385, 395, 395, 395, 395];
@@ -324,4 +336,51 @@ export function getEp7LookLabUrl(ep7Code: string): string {
   const base = (import.meta.env.VITE_EP7_LOOKLAB_URL || DEFAULT_EP7_LOOKLAB_URL).replace(/\/+$/, '/');
   const compact = ep7Code.replace(/[\s-]+/g, '');
   return `${base}#${compact}`;
+}
+
+/**
+ * Packs up to 20 colour looks into an OM-3 bank link code (`ob1_…`)
+ * compatible with Caduceus for OM-3 LookLab.
+ */
+export async function encodeOm3Bank(looks: Look[], name = 'Saved Looks'): Promise<string> {
+  const colourLooks = looks.filter((l) => l.kind !== 'mono').slice(0, COLORS * PER);
+  const bank = emptyBank();
+  colourLooks.forEach((look, idx) => {
+    bank[Math.floor(idx / PER)][idx % PER] = look;
+  });
+  const payload = {
+    schema: BANK_SCHEMA,
+    min_fw: FW_NAME[bankMinFw(bank)],
+    name,
+    bank: bank.map((row) => row.map((l) => (l ? exportLook(l) : null))),
+  };
+  const compressed = await zpipe(
+    new TextEncoder().encode(JSON.stringify(payload)),
+    new CompressionStream('deflate')
+  );
+  return OB_PREFIX + toB64u(compressed);
+}
+
+/**
+ * Packs up to 32 looks (converted via toEp7Look) into an E-P7 pack link code (`pk1_…`)
+ * compatible with Caduceus for E-P7 Control Panel.
+ */
+export async function encodeEp7Pack(looks: Look[], name = 'Saved Looks'): Promise<string> {
+  const pack: Pack = {
+    schema: PACK_SCHEMA,
+    name,
+    looks: looks.slice(0, 32).map((l) => toEp7Look(l)),
+    slots: {},
+  };
+  return encodePackCode(pack);
+}
+
+export function getOm3BankUrl(ob1Code: string): string {
+  const base = (import.meta.env.VITE_LOOKLAB_URL || DEFAULT_LOOKLAB_URL).replace(/\/+$/, '/');
+  return `${base}?camera=om3#${ob1Code}`;
+}
+
+export function getEp7PackUrl(pk1Code: string): string {
+  const base = (import.meta.env.VITE_EP7_LOOKLAB_URL || DEFAULT_EP7_LOOKLAB_URL).replace(/\/+$/, '/');
+  return `${base}#${pk1Code}`;
 }

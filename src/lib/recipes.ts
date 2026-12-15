@@ -114,6 +114,35 @@ export async function getUserLikedRecipeIds(userId: string): Promise<Map<string,
   return map;
 }
 
+export async function listLikedRecipes(
+  userId: string
+): Promise<{ recipes: RecipeRecord[]; likedMap: Map<string, string> }> {
+  const likes = await pb.collection('likes').getFullList<
+    LikeRecord & { expand?: { recipe?: RecipeRecord } }
+  >({
+    filter: `user = "${userId}"`,
+    sort: '-created',
+    expand: 'recipe,recipe.author',
+  });
+
+  const recipes: RecipeRecord[] = [];
+  const likedMap = new Map<string, string>();
+
+  for (const like of likes) {
+    likedMap.set(like.recipe, like.id);
+    const rec = like.expand?.recipe;
+    if (rec) {
+      recipes.push({
+        ...rec,
+        tags: Array.isArray(rec.tags) ? rec.tags : [],
+        likes_count: typeof rec.likes_count === 'number' ? rec.likes_count : 0,
+      });
+    }
+  }
+
+  return { recipes, likedMap };
+}
+
 export async function toggleRecipeLike(
   recipeId: string,
   userId: string,
