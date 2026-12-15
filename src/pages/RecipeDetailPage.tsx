@@ -21,7 +21,9 @@ import {
   getEp7LookLabUrl,
   getLookLabUrl,
   getRecipeCompatibility,
+  toEp7Look,
 } from '../looklab/codec';
+import { RecipeSettingsPanel } from '../components/RecipeSettingsPanel';
 import type { Look } from '../looklab/pack';
 import {
   deleteRecipe,
@@ -357,6 +359,13 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
                 </span>
               ))}
             </div>
+          )}
+
+          {parsedLook && (
+            <RecipeSettingsPanel
+              look={previewCamera === 'ep7' ? toEp7Look(parsedLook) : parsedLook}
+              camera={previewCamera}
+            />
           )}
 
           {/* Share Codes */}
