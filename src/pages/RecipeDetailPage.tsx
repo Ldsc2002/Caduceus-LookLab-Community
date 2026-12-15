@@ -6,13 +6,16 @@ import {
   Check,
   Columns2,
   Copy,
+  Download,
   ExternalLink,
   Heart,
+  ImageDown,
   Info,
   Pencil,
   Trash2,
 } from 'lucide-react';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
+import { exportRecipeImage } from '../engine/exportCard';
 import { useAuth } from '../context/AuthContext';
 import { useSampleImage } from '../context/SampleImageContext';
 import { useRecipePreview } from '../hooks/useRecipePreview';
@@ -56,6 +59,7 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
   const [copiedField, setCopiedField] = useState<'om3' | 'ep7' | null>(null);
   const [likeId, setLikeId] = useState<string | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
+  const [exportingImage, setExportingImage] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -152,6 +156,24 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
       navigate('/');
     } catch {
       setDeleting(false);
+    }
+  };
+
+  const handleDownload = async (framed: boolean) => {
+    if (!recipe || !previewUrl || !parsedLook) return;
+    setExportingImage(true);
+    try {
+      const effectiveLook = previewCamera === 'ep7' ? toEp7Look(parsedLook) : parsedLook;
+      await exportRecipeImage({
+        previewUrl,
+        title: recipe.title,
+        author: getAuthorDisplayName(recipe),
+        camera: previewCamera,
+        look: effectiveLook,
+        framed,
+      });
+    } finally {
+      setExportingImage(false);
     }
   };
 
@@ -314,6 +336,30 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
                 <Columns2 className="h-3.5 w-3.5" />
                 <span>Compare</span>
               </Link>
+
+              {previewUrl && parsedLook && (
+                <div className="inline-flex items-center overflow-hidden rounded-lg border border-neutral-700 bg-neutral-900">
+                  <button
+                    type="button"
+                    disabled={exportingImage}
+                    onClick={() => void handleDownload(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:bg-neutral-800 disabled:opacity-50"
+                    title="Download framed Recipe Card with title, author, and key settings"
+                  >
+                    <ImageDown className="h-3.5 w-3.5" />
+                    <span>Recipe Card</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exportingImage}
+                    onClick={() => void handleDownload(false)}
+                    className="border-l border-neutral-700 px-2.5 py-2 text-neutral-300 transition hover:bg-neutral-800 hover:text-neutral-100 disabled:opacity-50"
+                    title="Download clean graded photo"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
 
               {compatibility?.om3 !== false && (
                 <a
