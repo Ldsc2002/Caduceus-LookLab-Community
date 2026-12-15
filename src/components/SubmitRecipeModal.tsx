@@ -214,17 +214,17 @@ export function SubmitRecipeModal({
             </div>
           )}
 
-          {/* op1_ code input */}
+          {/* op1_ or E-P7 code input */}
           <div>
             <label className="mb-1 block text-xs font-medium text-neutral-300">
-              LookLab Link or <code className="text-amber-300">op1_…</code> Code
+              OM-3 <code className="text-amber-300">op1_…</code> Link/Code or E-P7 Share Code
             </label>
             <textarea
               rows={2}
               required
               value={rawInput}
               onChange={(e) => void handleCodeChange(e.target.value)}
-              placeholder="Paste a LookLab share URL (…#op1_…) or op1_… code"
+              placeholder="Paste an OM-3 LookLab link (…#op1_…), an E-P7 share code/link, or an om3.1. photo code"
               className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100 placeholder-neutral-500 outline-none focus:border-amber-500/60"
             />
             {parseError && <p className="mt-1 text-xs text-red-400">{parseError}</p>}

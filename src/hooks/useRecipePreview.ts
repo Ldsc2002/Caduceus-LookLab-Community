@@ -5,6 +5,7 @@ import type { SampleImage } from '../context/SampleImageContext';
 export interface UseRecipePreviewOptions {
   maxWidth?: number;
   eager?: boolean;
+  camera?: 'om3' | 'ep7';
 }
 
 export interface UseRecipePreviewResult {
@@ -22,6 +23,7 @@ export function useRecipePreview(
 ): UseRecipePreviewResult {
   const maxWidth = options?.maxWidth ?? 520;
   const eager = options?.eager ?? false;
+  const camera = options?.camera;
 
   const [isVisible, setIsVisible] = useState(eager);
   const [previewUrl, setPreviewUrl] = useState<string | null>(() => {
@@ -33,6 +35,7 @@ export function useRecipePreview(
         sampleId: activeSample.id,
         sampleUrl: activeSample.url,
         maxWidth,
+        camera,
       }) ?? null
     );
   });
@@ -79,6 +82,7 @@ export function useRecipePreview(
       sampleId: activeSample.id,
       sampleUrl: activeSample.url,
       maxWidth,
+      camera,
     };
 
     const cached = renderQueue.getCached(req);
@@ -112,7 +116,7 @@ export function useRecipePreview(
       active = false;
       cancel();
     };
-  }, [recipeId, op1Code, activeSample.id, activeSample.url, maxWidth, isVisible]);
+  }, [recipeId, op1Code, activeSample.id, activeSample.url, maxWidth, camera, isVisible]);
 
   return { previewUrl, loading, error };
 }

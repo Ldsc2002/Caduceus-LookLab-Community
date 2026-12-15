@@ -8,6 +8,7 @@ export interface RenderRequest {
   sampleId: string;
   sampleUrl: string;
   maxWidth?: number;
+  camera?: 'om3' | 'ep7';
 }
 
 interface QueueJob {
@@ -41,7 +42,7 @@ class SingletonRenderQueue {
   }
 
   public getCacheKey(req: RenderRequest): string {
-    return `${req.recipeId}::${req.sampleId}::${req.maxWidth ?? 520}`;
+    return `${req.recipeId}::${req.sampleId}::${req.maxWidth ?? 520}::${req.camera ?? 'auto'}`;
   }
 
   public getCached(req: RenderRequest): string | undefined {
@@ -230,7 +231,8 @@ class SingletonRenderQueue {
     }
 
     const dst = ctx.createImageData(src.width, src.height);
-    renderLook(src, dst, look, { advice: true, camera: 'om3', quiet: true });
+    const effectiveCamera = req.camera ?? (look.kind === 'mono' ? 'ep7' : 'om3');
+    renderLook(src, dst, look, { advice: true, camera: effectiveCamera, quiet: true });
     ctx.putImageData(dst, 0, 0);
 
     const blob = await new Promise<Blob>((resolve, reject) => {

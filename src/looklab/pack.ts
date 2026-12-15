@@ -95,6 +95,7 @@ export interface Pack {
   name: string;
   looks: Look[];
   slots: Partial<Record<SlotName, number>>;   // starter BUNDLES.BIN: slot -> look index
+  profiles?: Record<string, unknown>;
 }
 
 export const zeros12 = () => new Array<number>(12).fill(0);

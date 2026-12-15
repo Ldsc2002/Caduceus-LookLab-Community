@@ -1,8 +1,10 @@
 import { exportLook, lookFromPhotoCode, PHOTO_RE } from './om3';
 import { parseLook, type Look } from './pack';
+import { decodeLookCode, encodeLookCode } from './sharecode';
 
 export const OP_PREFIX = 'op1_';
 const DEFAULT_LOOKLAB_URL = 'https://androidfanman.github.io/caduceus-om3/looklab/';
+const DEFAULT_EP7_LOOKLAB_URL = 'https://cakelesscoder.github.io/caduceus-ep7/';
 
 async function zpipe(
   data: Uint8Array,
@@ -56,24 +58,90 @@ export async function decodeOp1(input: string): Promise<Look> {
   }
 }
 
+export interface RecipeCompatibility {
+  om3: boolean;
+  ep7: boolean;
+  om3OnlyFeatures: string[];
+  ep7OnlyReason?: string;
+}
+
+export function getRecipeCompatibility(look: Look): RecipeCompatibility {
+  const om3OnlyFeatures: string[] = [];
+  if (look.split) om3OnlyFeatures.push('Split Toning');
+  if (look.rgb) om3OnlyFeatures.push('RGB Curves');
+  if (look.mix) om3OnlyFeatures.push('Colour Mix');
+  if (look.halation) om3OnlyFeatures.push('Halation');
+  if (look.film_grain) om3OnlyFeatures.push('OM-3 Film Grain');
+  if (look.film_wb) om3OnlyFeatures.push('Film WB Mode');
+  if (look.tone_balance) om3OnlyFeatures.push('Tone Balance');
+  if (look.border) om3OnlyFeatures.push('Border');
+
+  const isMono = look.kind === 'mono';
+  return {
+    om3: !isMono,
+    ep7: true,
+    om3OnlyFeatures,
+    ep7OnlyReason: isMono ? 'Monochrome looks are E-P7 only (OM-3 profiles are colour-only).' : undefined,
+  };
+}
+
+export function encodeEp7Code(look: Look): { code: string; dropped: string[] } {
+  const { om3OnlyFeatures } = getRecipeCompatibility(look);
+  // Clamp E-P7 limits cleanly before encoding
+  const safeLook: Look = {
+    ...look,
+    name: (look.name || 'Look').slice(0, 12),
+    tone: {
+      highlights: Math.max(-7, Math.min(7, look.tone.highlights)),
+      shadows: Math.max(-7, Math.min(7, look.tone.shadows)),
+      midtones: Math.max(-7, Math.min(7, look.tone.midtones)),
+      blacks: Math.max(-5, Math.min(5, look.tone.blacks)),
+      whites: Math.max(-5, Math.min(5, look.tone.whites)),
+    },
+    wb: look.wb
+      ? {
+          a_b: Math.max(-7, Math.min(7, look.wb.a_b)),
+          g_m: Math.max(-7, Math.min(7, look.wb.g_m)),
+        }
+      : null,
+  };
+  return {
+    code: encodeLookCode(safeLook, true),
+    dropped: om3OnlyFeatures,
+  };
+}
+
 /**
- * Accepts an op1_… code/URL or an om3.1./om3.2. camera photo code,
+ * Accepts an OM-3 op1_… code/URL, an E-P7 share code/URL, or an om3.1./om3.2. camera photo code,
  * returning both the parsed Look and a canonical op1_… string.
  */
-export async function normalizeRecipeInput(input: string): Promise<{ code: string; look: Look }> {
+export async function normalizeRecipeInput(
+  input: string
+): Promise<{ code: string; look: Look; source: 'om3' | 'ep7' | 'photo' }> {
   const trimmed = input.trim();
   if (isOp1Code(trimmed)) {
     const token = extractOp1Token(trimmed);
     const look = await decodeOp1(token);
-    return { code: token, look };
+    return { code: token, look, source: 'om3' };
   }
   if (PHOTO_RE.test(trimmed)) {
     const look = lookFromPhotoCode(trimmed);
     const code = await encodeOp1(look);
-    return { code, look };
+    return { code, look, source: 'photo' };
   }
+
+  // Try E-P7 Crockford base32 share code (or URL ending with #<code>)
+  try {
+    const candidate = trimmed.includes('#') ? trimmed.replace(/^.*#/, '') : trimmed;
+    const look = decodeLookCode(candidate);
+    const code = await encodeOp1(look);
+    return { code, look, source: 'ep7' };
+  } catch {
+    // Fall through to unified error message
+  }
+
   throw new Error(
-    'Please paste a valid LookLab recipe link (…#op1_…), an op1_… code, or an om3.1./om3.2. photo code.'
+    'Please paste a valid OM-3 LookLab link (…#op1_…), an E-P7 share code/link, or an om3.1./om3.2. photo code.'
   );
 }
 
@@ -107,4 +175,10 @@ export function getLookLabUrl(op1Code: string): string {
   const base = (import.meta.env.VITE_LOOKLAB_URL || DEFAULT_LOOKLAB_URL).replace(/\/+$/, '/');
   const token = extractOp1Token(op1Code);
   return `${base}?camera=om3#${token}`;
+}
+
+export function getEp7LookLabUrl(ep7Code: string): string {
+  const base = (import.meta.env.VITE_EP7_LOOKLAB_URL || DEFAULT_EP7_LOOKLAB_URL).replace(/\/+$/, '/');
+  const compact = ep7Code.replace(/[\s-]+/g, '');
+  return `${base}#${compact}`;
 }
