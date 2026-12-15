@@ -1,14 +1,18 @@
 # Caduceus LookLab Community
 
-A community recipe-sharing web app for [Caduceus LookLab](https://github.com/androidfanman/caduceus-om3) (OM-3 film looks). All recipe previews are rendered live in the browser using LookLab's rendering engine—no user photos are ever uploaded or stored on a server.
+A community recipe-sharing web app for [Caduceus for OM-3](https://github.com/androidfanman/caduceus-om3) and [Caduceus for E-P7](https://github.com/cakelesscoder/caduceus-ep7) film looks. All recipe previews are rendered live in the browser using LookLab's rendering engine—no user photos are ever uploaded or stored on a server.
 
 ## Features
 
-- **Client-Side LookLab Rendering:** Reuses LookLab's `op1_…` parser and Canvas 2D rendering pipeline via a singleton offscreen canvas render queue with `IntersectionObserver` lazy rendering.
+- **OM-3 & E-P7 Cross-Compatibility:**
+  - Submit recipes using OM-3 `op1_…` links/codes, E-P7 Crockford base32 share codes/links, `om3.1.`/`om3.2.` camera photo codes, or by dragging and dropping a Caduceus JPEG (EXIF extracted locally in the browser; image discarded immediately).
+  - Automatic bidirectional calibration conversion between OM-3 (`OM3_CAL`) and E-P7 (`GAIN_POS`/`GAIN_NEG`, hue sign/scale, luminance, WB, halation, and grain) so recipes translate as closely as possible across both cameras.
+  - Each recipe stores its original camera (`om3` or `ep7`), shown as a badge on gallery cards and detail pages, with an **All Cameras / OM-3 / E-P7** filter dropdown on the main gallery.
+  - Recipe detail pages include an **OM-3 / E-P7** preview calibration toggle, copyable OM-3 `op1_…` and E-P7 share codes, and direct **Open in OM-3 LookLab** / **Open in E-P7 LookLab** links.
+- **Client-Side LookLab Rendering:** Reuses LookLab's exact `op1_…` parser, E-P7 `sharecode.ts` codec, and Canvas 2D rendering pipeline via a singleton offscreen canvas render queue with `IntersectionObserver` lazy rendering and in-memory object URL caching.
 - **Curated Scenes + Local Photo Testing:** Switch between 6 bundled CC0 reference scenes or load your own JPEG/PNG into browser memory (`URL.createObjectURL`) to preview every recipe locally.
-- **EXIF Recipe Extraction:** Drag and drop a Caduceus OM-3 JPEG to extract its embedded recipe in the browser (the photo is discarded immediately).
-- **Gallery & Detail Views:** Search by title/author, filter by tags, sort by Newest or Most Liked, toggle Before/After, copy `op1_…` codes, or open directly in LookLab.
-- **PocketBase Backend:** Lightweight auth, recipes, and likes collections with owner-only edit/delete rules.
+- **Gallery, Detail View & My Recipes:** Search by title/author, filter by camera or tags, sort by Newest or Most Liked, toggle Before/After, like recipes, and manage your published recipes on the **My Recipes** (`/#/my-recipes`) page.
+- **PocketBase Backend:** Lightweight auth, `recipes` (including dedicated `camera` field), and `likes` collections with public read, authenticated create, and owner-only edit/delete API rules.
 
 ## Local Development
 
@@ -29,7 +33,8 @@ A community recipe-sharing web app for [Caduceus LookLab](https://github.com/and
 ## Deploying to GitHub Pages
 
 1. In your GitHub repository, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Go to **Settings → Secrets and variables → Actions → Variables** and add:
+2. Go to **Settings → Secrets and variables → Actions → Variables → Repository variables** and add:
    - `VITE_PB_URL`: Your hosted PocketBase URL (e.g. `https://your-pod.pikapods.net`)
    - `VITE_LOOKLAB_URL` *(optional)*: Defaults to `https://androidfanman.github.io/caduceus-om3/looklab/`
+   - `VITE_EP7_LOOKLAB_URL` *(optional)*: Defaults to `https://cakelesscoder.github.io/caduceus-ep7/`
 3. Push to `main` — `.github/workflows/deploy.yml` will build and deploy `dist/` automatically.

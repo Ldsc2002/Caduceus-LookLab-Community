@@ -16,46 +16,49 @@ export function Header({ onOpenSubmit, onOpenAuth }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-800/80 bg-neutral-950/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 text-neutral-100 hover:opacity-90">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <Link to="/" className="flex min-w-0 items-center gap-2 text-neutral-100 hover:opacity-90 sm:gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
               <Aperture className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight sm:text-base">
-                Caduceus LookLab <span className="text-amber-400">Community</span>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">
+                <span className="sm:hidden">LookLab</span>
+                <span className="hidden sm:inline">Caduceus LookLab</span>{' '}
+                <span className="text-amber-400">Community</span>
               </h1>
               <p className="hidden text-[11px] text-neutral-400 sm:block">
-                OM-3 film recipes rendered live in your browser
+                OM-3 &amp; E-P7 film recipes rendered live in your browser
               </p>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={isAuthenticated ? onOpenSubmit : onOpenAuth}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-neutral-950 transition hover:bg-amber-400 sm:text-sm"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-neutral-950 transition hover:bg-amber-400 sm:px-3 sm:text-sm"
             >
-              <Plus className="h-4 w-4" />
-              <span>Submit Recipe</span>
+              <Plus className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">Submit</span>
+              <span className="hidden sm:inline">Submit Recipe</span>
             </button>
 
             {isAuthenticated ? (
               <>
                 <Link
                   to="/my-recipes"
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition sm:text-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition sm:text-sm ${
                     onMyRecipes
                       ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
                       : 'border-neutral-800 bg-neutral-900 text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800'
                   }`}
                 >
-                  <BookMarked className="h-4 w-4" />
+                  <BookMarked className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">My Recipes</span>
                 </Link>
-                <div className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5">
-                  <span className="max-w-[120px] truncate text-xs text-neutral-300">
+                <div className="flex shrink-0 items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5">
+                  <span className="hidden max-w-[120px] truncate text-xs text-neutral-300 sm:inline">
                     {(user?.name as string) || (user?.email as string) || 'Account'}
                   </span>
                   <button
@@ -72,9 +75,9 @@ export function Header({ onOpenSubmit, onOpenAuth }: HeaderProps) {
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-neutral-700 hover:bg-neutral-800 sm:text-sm"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-neutral-700 hover:bg-neutral-800 sm:px-3 sm:text-sm"
               >
-                <LogIn className="h-4 w-4" />
+                <LogIn className="h-4 w-4 shrink-0" />
                 <span>Sign In</span>
               </button>
             )}
