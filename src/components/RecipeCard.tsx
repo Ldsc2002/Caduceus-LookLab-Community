@@ -86,7 +86,15 @@ export function RecipeCard({ recipe, isLiked, onToggleLike }: RecipeCardProps) {
               <span>{recipe.likes_count}</span>
             </button>
           </div>
-          <p className="mt-0.5 text-xs text-neutral-400">by {getAuthorDisplayName(recipe)}</p>
+          <p className="mt-0.5 text-xs text-neutral-400">
+            by{' '}
+            <Link
+              to={`/user/${recipe.author}`}
+              className="text-neutral-300 transition hover:text-amber-300 hover:underline"
+            >
+              {getAuthorDisplayName(recipe)}
+            </Link>
+          </p>
         </div>
 
         {recipe.tags.length > 0 && (

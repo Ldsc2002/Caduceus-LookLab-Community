@@ -283,7 +283,13 @@ export function RecipeDetailPage({ refreshKey, onEdit, onRequireAuth }: RecipeDe
                 </span>
               </div>
               <p className="mt-1 text-sm text-neutral-400">
-                by <span className="text-neutral-200">{getAuthorDisplayName(recipe)}</span>
+                by{' '}
+                <Link
+                  to={`/user/${recipe.author}`}
+                  className="text-neutral-200 transition hover:text-amber-300 hover:underline"
+                >
+                  {getAuthorDisplayName(recipe)}
+                </Link>
               </p>
             </div>
 

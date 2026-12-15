@@ -10,6 +10,7 @@ import { RecipeDetailPage } from './pages/RecipeDetailPage';
 import { MyRecipesPage } from './pages/MyRecipesPage';
 import { SavedRecipesPage } from './pages/SavedRecipesPage';
 import { ComparePage } from './pages/ComparePage';
+import { UserProfilePage } from './pages/UserProfilePage';
 import type { RecipeRecord } from './lib/recipes';
 
 export function App() {
@@ -84,6 +85,15 @@ export function App() {
               />
               <Route path="/compare/:idA" element={<ComparePage />} />
               <Route path="/compare/:idA/:idB" element={<ComparePage />} />
+              <Route
+                path="/user/:id"
+                element={
+                  <UserProfilePage
+                    refreshKey={refreshKey}
+                    onRequireAuth={() => setAuthModalOpen(true)}
+                  />
+                }
+              />
             </Routes>
 
             <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
